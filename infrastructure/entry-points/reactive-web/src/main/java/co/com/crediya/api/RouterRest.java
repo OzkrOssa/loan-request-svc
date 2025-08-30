@@ -13,6 +13,8 @@ import static org.springframework.web.reactive.function.server.RouterFunctions.r
 public class RouterRest {
     @Bean
     public RouterFunction<ServerResponse> routerFunction(Handler handler) {
-        return route(POST("/api/v1/loan-requests"), handler::createLoanRequest);
+        return route(POST("/api/v1/loan-requests"), handler::createLoanRequest)
+                .andRoute(GET("/api/v1/loan-requests/{id}"), handler::getLoanRequestById)
+                .andRoute(GET("/api/v1/loan-requests"), handler::getLoanRequests);
     }
 }

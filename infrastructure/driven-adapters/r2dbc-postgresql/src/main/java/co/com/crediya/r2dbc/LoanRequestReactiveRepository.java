@@ -7,5 +7,5 @@ import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import reactor.core.publisher.Mono;
 
 public interface LoanRequestReactiveRepository extends ReactiveCrudRepository<LoanRequestEntity, Long>, ReactiveQueryByExampleExecutor<LoanRequestEntity> {
-    Mono<LoanRequest> findByEmail(String email);
+    Mono<LoanRequestEntity> findByEmail(String email);
 }

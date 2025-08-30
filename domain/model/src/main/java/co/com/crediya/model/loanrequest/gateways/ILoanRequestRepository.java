@@ -7,5 +7,6 @@ import reactor.core.publisher.Mono;
 public interface ILoanRequestRepository {
     Mono<LoanRequest> save(LoanRequest loanRequest);
     Mono<LoanRequest> findByEmail(String email);
+    Mono<LoanRequest> findById(Long id);
     Flux<LoanRequest> findAll();
 }

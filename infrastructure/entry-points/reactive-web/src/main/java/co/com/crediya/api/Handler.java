@@ -3,7 +3,10 @@ package co.com.crediya.api;
 import co.com.crediya.api.dtos.LoanRequestDTO;
 import co.com.crediya.api.dtos.ResponseDTO;
 import co.com.crediya.api.mappers.LoanRequestMapper;
+import co.com.crediya.model.loanrequest.LoanRequest;
 import co.com.crediya.usecase.createloanrequest.ICreateLoanRequestUseCase;
+import co.com.crediya.usecase.getloanrequest.IGetLoanRequestUseCase;
+import co.com.crediya.usecase.getloanrequests.IGetLoanRequestsUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.stereotype.Component;
@@ -12,13 +15,20 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.Validator;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
+
+import static java.lang.Long.parseLong;
 
 @Component
 @RequiredArgsConstructor
 public class Handler {
 
     private final ICreateLoanRequestUseCase createLoanRequestUseCase;
+    private final IGetLoanRequestUseCase getLoanRequestUseCase;
+    private final IGetLoanRequestsUseCase getLoanRequestsUseCase;
     private final Validator validator;
 
     public Mono<ServerResponse> createLoanRequest(ServerRequest serverRequest) {
@@ -42,9 +52,40 @@ public class Handler {
                     }
 
                     var domain = LoanRequestMapper.toDomain(dto);
+
                     return createLoanRequestUseCase.execute(domain)
-                            .map(LoanRequestMapper::toResponse)
-                            .flatMap(resp -> ServerResponse.ok().bodyValue(resp));
+                            .flatMap(resp ->{
+                                var response = LoanRequestMapper.toResponse(resp, "Loan request created successfully");
+                                return ServerResponse.ok().bodyValue(response);
+                            });
                 }));
     }
+
+    public Mono<ServerResponse> getLoanRequestById(ServerRequest request) {
+        String id = request.pathVariable("id");
+        return getLoanRequestUseCase.execute(parseLong(id))
+                .flatMap(resp -> {
+                    var response = LoanRequestMapper.toResponse(resp, "Loan request retrieved successfully");
+                    return ServerResponse.ok().bodyValue(response);
+                });
+    }
+
+    public Mono<ServerResponse> getLoanRequests(ServerRequest request) {
+        String email = request.queryParam("email").orElse(null);
+
+        Flux<LoanRequest> loanRequestsFlux = getLoanRequestsUseCase.execute(email);
+
+        return loanRequestsFlux.collectList()
+                .flatMap(list -> {
+                    var response = ResponseDTO.builder()
+                            .success(true)
+                            .message("Loan requests retrieved successfully")
+                            .data(list)
+                            .errors(null)
+                            .build();
+                    return ServerResponse.ok().bodyValue(response);
+                });
+    }
+
+
 }

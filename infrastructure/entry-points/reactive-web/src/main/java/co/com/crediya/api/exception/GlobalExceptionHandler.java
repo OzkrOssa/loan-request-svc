@@ -2,6 +2,8 @@ package co.com.crediya.api.exception;
 
 import co.com.crediya.api.dtos.ResponseDTO;
 import co.com.crediya.usecase.createloanrequest.exception.LoanTypeNotFoundException;
+import co.com.crediya.usecase.getloanrequest.exception.LoanRequestNotFoundByEmailException;
+import co.com.crediya.usecase.getloanrequest.exception.LoanRequestNotFoundByIdException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.web.WebProperties;
 import org.springframework.boot.autoconfigure.web.reactive.error.AbstractErrorWebExceptionHandler;
@@ -37,6 +39,8 @@ public class GlobalExceptionHandler extends AbstractErrorWebExceptionHandler{
 
         status = switch (error) {
             case LoanTypeNotFoundException ignored -> HttpStatus.NOT_FOUND;
+            case LoanRequestNotFoundByEmailException ignored -> HttpStatus.NOT_FOUND;
+            case LoanRequestNotFoundByIdException ignored -> HttpStatus.NOT_FOUND;
             case IllegalArgumentException ignored -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };

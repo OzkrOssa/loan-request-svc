@@ -17,13 +17,12 @@ public class LoanRequestMapper {
                 .loanTypeId(dto.getLoanTypeId())
                 .build();
     }
-    public static ResponseDTO toResponse(LoanRequest loanRequest){
-        ResponseDTO<Object> dto = ResponseDTO.builder()
+    public static ResponseDTO toResponse(LoanRequest loanRequest, String message){
+        return ResponseDTO.builder()
                 .success(true)
-                .message("Loan request created successfully")
+                .message(message)
                 .data(loanRequest)
                 .errors(null)
                 .build();
-        return dto;
     }
 }
