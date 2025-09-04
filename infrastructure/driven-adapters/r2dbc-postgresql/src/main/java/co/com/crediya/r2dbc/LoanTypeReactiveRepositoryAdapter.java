@@ -1,10 +1,7 @@
 package co.com.crediya.r2dbc;
 
-import co.com.crediya.model.loanrequest.LoanRequest;
-import co.com.crediya.model.loanrequest.gateways.ILoanRequestRepository;
 import co.com.crediya.model.loantype.LoanType;
 import co.com.crediya.model.loantype.gateways.ILoanTypeRepository;
-import co.com.crediya.r2dbc.entities.LoanRequestEntity;
 import co.com.crediya.r2dbc.entities.LoanTypeEntity;
 import co.com.crediya.r2dbc.helper.ReactiveAdapterOperations;
 import org.reactivecommons.utils.ObjectMapper;

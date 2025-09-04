@@ -2,12 +2,18 @@ package co.com.crediya.api.config;
 
 import co.com.crediya.api.Handler;
 import co.com.crediya.api.RouterRest;
+import co.com.crediya.model.loanrequest.gateways.ILoanRequestRepository;
+import co.com.crediya.usecase.createloanrequest.ICreateLoanRequestUseCase;
+import co.com.crediya.usecase.getloanrequest.IGetLoanRequestUseCase;
+import co.com.crediya.usecase.getloanrequests.IGetLoanRequestsUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import org.springframework.validation.Validator;
 
 @ContextConfiguration(classes = {RouterRest.class, Handler.class})
 @WebFluxTest
@@ -16,6 +22,15 @@ class ConfigTest {
 
     @Autowired
     private WebTestClient webTestClient;
+
+    @MockitoBean
+    private ICreateLoanRequestUseCase createLoanRequestUseCase;
+    @MockitoBean
+    private IGetLoanRequestUseCase getLoanRequestUseCase;
+    @MockitoBean
+    private IGetLoanRequestsUseCase getLoanRequestsUseCase;
+    @MockitoBean
+    private Validator validator;
 
     @Test
     void corsConfigurationShouldAllowOrigins() {

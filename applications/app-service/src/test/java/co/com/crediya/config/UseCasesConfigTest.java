@@ -1,6 +1,10 @@
 package co.com.crediya.config;
 
+import co.com.crediya.model.loanrequest.gateways.ILoanRequestRepository;
+import co.com.crediya.model.loantype.gateways.ILoanTypeRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,6 +33,15 @@ public class UseCasesConfigTest {
     @Configuration
     @Import(UseCasesConfig.class)
     static class TestConfig {
+        @Bean
+        public ILoanRequestRepository loanRequestRepository() {
+            return Mockito.mock(ILoanRequestRepository.class);
+        }
+
+        @Bean
+        public ILoanTypeRepository loanTypeRepository() {
+            return Mockito.mock(ILoanTypeRepository.class);
+        }
 
         @Bean
         public MyUseCase myUseCase() {

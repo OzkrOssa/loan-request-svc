@@ -18,7 +18,8 @@ import org.springframework.web.reactive.function.server.ServerResponse;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.List;
+import java.time.Instant;
+import java.util.Map;
 
 import static java.lang.Long.parseLong;
 
@@ -30,6 +31,15 @@ public class Handler {
     private final IGetLoanRequestUseCase getLoanRequestUseCase;
     private final IGetLoanRequestsUseCase getLoanRequestsUseCase;
     private final Validator validator;
+
+    public Mono<ServerResponse> health(ServerRequest request){
+        Map<String, Object> status = Map.of(
+                "server_status", "OK",
+                "timestamp", Instant.now().toString(),
+                "service", "AuthService"
+        );
+        return ServerResponse.ok().bodyValue(status);
+    }
 
     public Mono<ServerResponse> createLoanRequest(ServerRequest serverRequest) {
         return serverRequest.bodyToMono(LoanRequestDTO.class)
