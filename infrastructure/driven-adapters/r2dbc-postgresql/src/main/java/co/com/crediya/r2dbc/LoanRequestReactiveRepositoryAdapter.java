@@ -5,8 +5,11 @@ import co.com.crediya.model.loanrequest.gateways.ILoanRequestRepository;
 import co.com.crediya.r2dbc.entities.LoanRequestEntity;
 import co.com.crediya.r2dbc.helper.ReactiveAdapterOperations;
 import org.reactivecommons.utils.ObjectMapper;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.reactive.TransactionalOperator;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Repository
@@ -36,5 +39,17 @@ public class LoanRequestReactiveRepositoryAdapter extends ReactiveAdapterOperati
         return repository.findByEmail(email)
                 .map(entity -> mapper.map(entity, LoanRequest.class))
                 .as(txOperator::transactional);
+    }
+
+    @Override
+    public Flux<LoanRequest> findByLoanStateId(Long loanStateId, int page, int size) {
+        long offset = (long) (page - 1) * size;
+        return repository.findByLoanStateId(loanStateId, size, offset)
+                .map(entity -> mapper.map(entity, LoanRequest.class));
+    }
+
+    @Override
+    public Mono<Long> countByLoanStateId(Long loanStateId) {
+        return repository.countByLoanStateId(loanStateId);
     }
 }

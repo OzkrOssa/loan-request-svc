@@ -28,3 +28,5 @@ include ':security-token'
 project(':security-token').projectDir = file('./infrastructure/security/token')
 include ':security-auth'
 project(':security-auth').projectDir = file('./infrastructure/security/auth')
+include ':rest-consumer'
+project(':rest-consumer').projectDir = file('./infrastructure/driven-adapters/rest-consumer')

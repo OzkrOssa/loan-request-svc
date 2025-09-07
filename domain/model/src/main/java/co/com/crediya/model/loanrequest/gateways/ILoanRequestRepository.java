@@ -9,4 +9,6 @@ public interface ILoanRequestRepository {
     Mono<LoanRequest> findByEmail(String email);
     Mono<LoanRequest> findById(Long id);
     Flux<LoanRequest> findAll();
+    Flux<LoanRequest> findByLoanStateId(Long loanStateId, int page, int size);
+    Mono<Long> countByLoanStateId(Long loanStateId);
 }

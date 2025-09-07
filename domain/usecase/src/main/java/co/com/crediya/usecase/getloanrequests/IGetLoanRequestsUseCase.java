@@ -1,8 +1,9 @@
 package co.com.crediya.usecase.getloanrequests;
 
 import co.com.crediya.model.loanrequest.LoanRequest;
-import reactor.core.publisher.Flux;
+import co.com.crediya.model.pageresult.PageResult;
+import reactor.core.publisher.Mono;
 
 public interface IGetLoanRequestsUseCase {
-   Flux<LoanRequest> execute(String email);
+    Mono<PageResult<LoanRequest>> execute(int page, int size, Long loanStateId);
 }

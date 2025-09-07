@@ -1,5 +1,6 @@
 package co.com.crediya.model.loanrequest;
 
+import co.com.crediya.model.user.User;
 import lombok.*;
 
 @Getter
@@ -14,4 +15,6 @@ public class LoanRequest {
     private String email;
     private Long loanStateId;
     private Long loanTypeId;
+
+    private User user;
 }

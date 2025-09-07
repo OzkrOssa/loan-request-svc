@@ -3,7 +3,6 @@ package co.com.crediya.api;
 import co.com.crediya.api.dtos.LoanRequestDTO;
 import co.com.crediya.api.dtos.ResponseDTO;
 import co.com.crediya.api.mappers.LoanRequestMapper;
-import co.com.crediya.model.loanrequest.LoanRequest;
 import co.com.crediya.usecase.createloanrequest.ICreateLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequest.IGetLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequests.IGetLoanRequestsUseCase;
@@ -19,7 +18,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.validation.Validator;
 import org.springframework.web.reactive.function.server.ServerRequest;
 import org.springframework.web.reactive.function.server.ServerResponse;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -105,21 +103,30 @@ public class Handler {
 
     @PreAuthorize("hasRole('ADVISOR')")
     public Mono<ServerResponse> getLoanRequests(ServerRequest request) {
-        String email = request.queryParam("email").orElse(null);
+        Long loanStateId = request.queryParam("state")
+                .map(Long::parseLong)
+                .orElse(null);
 
-        Flux<LoanRequest> loanRequestsFlux = getLoanRequestsUseCase.execute(email);
+        int page = request.queryParam("page")
+                .map(Integer::parseInt)
+                .orElse(1);
 
-        return loanRequestsFlux.collectList()
-                .flatMap(list -> {
+        int size = request.queryParam("size")
+                .map(Integer::parseInt)
+                .orElse(10);
+
+        return getLoanRequestsUseCase.execute(page, size, loanStateId)
+                .flatMap(pageResult -> {
                     var response = ResponseDTO.builder()
                             .success(true)
                             .message("Loan requests retrieved successfully")
-                            .data(list)
+                            .data(pageResult)
                             .errors(null)
                             .build();
                     return ServerResponse.ok().bodyValue(response);
                 });
     }
+
 
 
 }
