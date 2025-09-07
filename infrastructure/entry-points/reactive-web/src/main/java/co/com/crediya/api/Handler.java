@@ -9,6 +9,10 @@ import co.com.crediya.usecase.getloanrequest.IGetLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequests.IGetLoanRequestsUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
@@ -19,6 +23,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static java.lang.Long.parseLong;
@@ -41,36 +46,54 @@ public class Handler {
         return ServerResponse.ok().bodyValue(status);
     }
 
+    @PreAuthorize("hasRole('USER')")
     public Mono<ServerResponse> createLoanRequest(ServerRequest serverRequest) {
-        return serverRequest.bodyToMono(LoanRequestDTO.class)
-                .flatMap(dto -> Mono.defer(() -> {
-                    BindingResult errors = new BeanPropertyBindingResult(dto, "loanRequestDTO");
-                    validator.validate(dto, errors);
+        return ReactiveSecurityContextHolder.getContext()
+                .map(SecurityContext::getAuthentication)
+                .flatMap(auth -> {
+                    String emailFromToken = auth.getName();
 
-                    if (errors.hasErrors()) {
-                        var errorMessages = errors.getAllErrors().stream()
-                                .map(DefaultMessageSourceResolvable::getDefaultMessage)
-                                .toList();
+                    return serverRequest.bodyToMono(LoanRequestDTO.class)
+                            .flatMap(dto -> Mono.defer(() -> {
+                                BindingResult errors = new BeanPropertyBindingResult(dto, "loanRequestDTO");
+                                validator.validate(dto, errors);
 
-                        ResponseDTO<Void> response = ResponseDTO.<Void>builder()
-                                .success(false)
-                                .message("Validation error")
-                                .errors(errorMessages)
-                                .build();
+                                if (errors.hasErrors()) {
+                                    var errorMessages = errors.getAllErrors().stream()
+                                            .map(DefaultMessageSourceResolvable::getDefaultMessage)
+                                            .toList();
 
-                        return ServerResponse.badRequest().bodyValue(response);
-                    }
+                                    ResponseDTO<Void> response = ResponseDTO.<Void>builder()
+                                            .success(false)
+                                            .message("Validation error")
+                                            .errors(errorMessages)
+                                            .build();
 
-                    var domain = LoanRequestMapper.toDomain(dto);
+                                    return ServerResponse.badRequest().bodyValue(response);
+                                }
 
-                    return createLoanRequestUseCase.execute(domain)
-                            .flatMap(resp ->{
-                                var response = LoanRequestMapper.toResponse(resp, "Loan request created successfully");
-                                return ServerResponse.ok().bodyValue(response);
-                            });
-                }));
+                                if (!dto.getEmail().equals(emailFromToken)) {
+                                    return ServerResponse.status(HttpStatus.FORBIDDEN)
+                                            .bodyValue(ResponseDTO.<Void>builder()
+                                                    .success(false)
+                                                    .message("Forbidden")
+                                                    .errors(List.of("Cant create loan requests for other users"))
+                                                    .build());
+                                }
+
+                                var domain = LoanRequestMapper.toDomain(dto);
+
+                                return createLoanRequestUseCase.execute(domain)
+                                        .flatMap(resp -> {
+                                            var response = LoanRequestMapper.toResponse(resp, "Loan request created successfully");
+                                            return ServerResponse.ok().bodyValue(response);
+                                        });
+                            }));
+                });
     }
 
+
+    @PreAuthorize("hasRole('ADVISOR')")
     public Mono<ServerResponse> getLoanRequestById(ServerRequest request) {
         String id = request.pathVariable("id");
         return getLoanRequestUseCase.execute(parseLong(id))
@@ -80,6 +103,7 @@ public class Handler {
                 });
     }
 
+    @PreAuthorize("hasRole('ADVISOR')")
     public Mono<ServerResponse> getLoanRequests(ServerRequest request) {
         String email = request.queryParam("email").orElse(null);
 
