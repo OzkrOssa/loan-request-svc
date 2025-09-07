@@ -4,7 +4,9 @@ import co.com.crediya.api.config.WebPropertiesConfig;
 import co.com.crediya.api.dtos.LoanRequestDTO;
 import co.com.crediya.api.dtos.ResponseDTO;
 import co.com.crediya.api.exception.GlobalExceptionHandler;
+import co.com.crediya.config.SecurityConfig;
 import co.com.crediya.model.loanrequest.LoanRequest;
+import co.com.crediya.model.tokenprovider.TokenProvider;
 import co.com.crediya.usecase.createloanrequest.ICreateLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequest.IGetLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequest.exception.LoanRequestNotFoundByEmailException;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -34,7 +37,7 @@ import static org.mockito.Mockito.when;
 
 
 @ContextConfiguration(classes = {RouterRest.class, Handler.class})
-@Import({GlobalExceptionHandler.class, WebPropertiesConfig.class})
+@Import({GlobalExceptionHandler.class, WebPropertiesConfig.class,  SecurityConfig.class})
 @WebFluxTest
 class RouterRestTest {
     @Autowired
@@ -46,7 +49,8 @@ class RouterRestTest {
     private IGetLoanRequestUseCase getLoanRequestUseCase;
     @MockitoBean
     private IGetLoanRequestsUseCase getLoanRequestsUseCase;
-
+    @MockitoBean
+    private TokenProvider tokenProvider;
     @MockitoBean
     private Validator validator;
 
@@ -88,6 +92,9 @@ class RouterRestTest {
                 .email(validLoanRequestDTO.getEmail())
                 .loanTypeId(validLoanRequestDTO.getLoanTypeId())
                 .build();
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@test.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("USER");
         doAnswer(invocation -> {
             invocation.getArgument(1);
             return null;
@@ -99,6 +106,7 @@ class RouterRestTest {
                 .uri("/api/v1/loan-request")
                 .accept(MediaType.APPLICATION_JSON)
                 .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .bodyValue(validLoanRequestDTO)
                 .exchange()
                 .expectStatus().isOk()
@@ -112,6 +120,9 @@ class RouterRestTest {
     void createLoanRequest_BadRequest() {
         validLoanRequestDTO.setAmount(-5000L);
 
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@crediya.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("USER");
         doAnswer(invocation -> {
             BindingResult errors = invocation.getArgument(1);
             errors.rejectValue("amount", "amount", "The amount must be a positive number");
@@ -122,6 +133,7 @@ class RouterRestTest {
                 .uri("/api/v1/loan-request")
                 .accept(MediaType.APPLICATION_JSON)
                 .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .bodyValue(validLoanRequestDTO)
                 .exchange()
                 .expectStatus().isBadRequest()
@@ -143,12 +155,15 @@ class RouterRestTest {
                 .email(validLoanRequestDTO.getEmail())
                 .loanTypeId(validLoanRequestDTO.getLoanTypeId())
                 .build();
-
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@crediya.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("ADVISOR");
         when(getLoanRequestUseCase.execute(anyLong())).thenReturn(Mono.just(lr));
 
         webTestClient.get()
                 .uri("/api/v1/loan-request/{id}", loanRequestId)
                 .accept(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
@@ -166,6 +181,9 @@ class RouterRestTest {
     void getLoanRequestById_NotFound() {
         Long loanRequestId = 1L;
 
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@crediya.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("ADVISOR");
         when(getLoanRequestUseCase.execute(anyLong()))
                 .thenReturn(
                         Mono.error(
@@ -176,6 +194,7 @@ class RouterRestTest {
         webTestClient.get()
                 .uri("/api/v1/loan-request/{id}", loanRequestId)
                 .accept(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()
@@ -194,10 +213,14 @@ class RouterRestTest {
                 .email(validLoanRequestDTO.getEmail())
                 .loanTypeId(validLoanRequestDTO.getLoanTypeId())
                 .build();
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@crediya.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("ADVISOR");
         when(getLoanRequestsUseCase.execute(null)).thenReturn(Flux.just(lr));
         webTestClient.get()
                 .uri("/api/v1/loan-request")
                 .accept(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
@@ -216,10 +239,14 @@ class RouterRestTest {
                 .email(validLoanRequestDTO.getEmail())
                 .loanTypeId(validLoanRequestDTO.getLoanTypeId())
                 .build();
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@crediya.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("ADVISOR");
         when(getLoanRequestsUseCase.execute(anyString())).thenReturn(Flux.just(lr));
         webTestClient.get()
                 .uri("/api/v1/loan-request?email={email}", validLoanRequestDTO.getEmail())
                 .accept(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody()
@@ -231,6 +258,9 @@ class RouterRestTest {
     @Test
     void getLoanRequests_NotFound_With_Email() {
         String email = validLoanRequestDTO.getEmail();
+        when(tokenProvider.validateToken(anyString())).thenReturn(true);
+        when(tokenProvider.getEmailFromToken(anyString())).thenReturn("test@crediya.com");
+        when(tokenProvider.getRoleFromToken(anyString())).thenReturn("ADVISOR");
         when(getLoanRequestsUseCase.execute(anyString()))
                 .thenReturn(Flux.error(new LoanRequestNotFoundByEmailException(
                         "No loan requests found for email: " + email)));
@@ -238,6 +268,7 @@ class RouterRestTest {
         webTestClient.get()
                 .uri("/api/v1/loan-request?email={email}", email)
                 .accept(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer faketoken123")
                 .exchange()
                 .expectStatus().isNotFound()
                 .expectBody()

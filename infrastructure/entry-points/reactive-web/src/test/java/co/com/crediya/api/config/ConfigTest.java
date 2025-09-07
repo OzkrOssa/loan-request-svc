@@ -2,7 +2,9 @@ package co.com.crediya.api.config;
 
 import co.com.crediya.api.Handler;
 import co.com.crediya.api.RouterRest;
+import co.com.crediya.config.SecurityConfig;
 import co.com.crediya.model.loanrequest.gateways.ILoanRequestRepository;
+import co.com.crediya.model.tokenprovider.TokenProvider;
 import co.com.crediya.usecase.createloanrequest.ICreateLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequest.IGetLoanRequestUseCase;
 import co.com.crediya.usecase.getloanrequests.IGetLoanRequestsUseCase;
@@ -17,7 +19,7 @@ import org.springframework.validation.Validator;
 
 @ContextConfiguration(classes = {RouterRest.class, Handler.class})
 @WebFluxTest
-@Import({CorsConfig.class, SecurityHeadersConfig.class})
+@Import({CorsConfig.class, SecurityHeadersConfig.class, SecurityConfig.class})
 class ConfigTest {
 
     @Autowired
@@ -31,6 +33,8 @@ class ConfigTest {
     private IGetLoanRequestsUseCase getLoanRequestsUseCase;
     @MockitoBean
     private Validator validator;
+    @MockitoBean
+    private TokenProvider tokenProvider;
 
     @Test
     void corsConfigurationShouldAllowOrigins() {
